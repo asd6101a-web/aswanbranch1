@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الإجازات</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css?v=6">
+</head>
+<body>
+    <div id="app">
+        <!-- Login View -->
+        <section id="login-view" class="view active">
+            <div class="glass-card login-card">
+                <div class="logo-container">
+                    <i class="fa-solid fa-calendar-check logo-icon"></i>
+                </div>
+                <h1>نظام الإجازات</h1>
+                <p class="subtitle">سجل الدخول للمتابعة</p>
+                <form id="login-form" onsubmit="app.handleLogin(event)">
+                    <div class="form-group">
+                        <input type="text" id="login-username" placeholder="اسم المستخدم" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="login-password" placeholder="كلمة المرور" required>
+                    </div>
+                    <div id="login-error" style="color: var(--danger-color); font-size: 0.8rem; margin-bottom: 1rem; display: none;">اسم المستخدم أو كلمة المرور غير صحيحة</div>
+                    <button type="submit" class="btn btn-primary full-width">
+                        <i class="fa-solid fa-right-to-bracket"></i> دخول
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Employee View -->
+        <section id="employee-view" class="view hidden">
+            <header class="app-header">
+                <div class="user-info">
+                    <div class="avatar"><i class="fa-solid fa-user"></i></div>
+                    <div>
+                        <h2 id="emp-name-display">الاسم</h2>
+                        <span>موظف</span>
+                    </div>
+                </div>
+                <button class="btn-icon" onclick="app.logout()"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </header>
+            
+            <main class="content">
+                <div class="balance-cards">
+                    <div class="balance-card glass-card accent-gradient" style="padding: 1rem;">
+                        <span class="card-title">اعتيادي</span>
+                        <h3 class="card-value" id="emp-regular-balance">0</h3>
+                    </div>
+                    <div class="balance-card glass-card" style="padding: 1rem;">
+                        <span class="card-title">عارضة</span>
+                        <h3 class="card-value" id="emp-casual-balance">0</h3>
+                    </div>
+                    <div class="balance-card glass-card" style="padding: 1rem;">
+                        <span class="card-title">أذونات الشهر</span>
+                        <h3 class="card-value"><span id="emp-perm-used">0</span>/3</h3>
+                    </div>
+                </div>
+
+                <div class="actions-section" style="display: flex; gap: 8px;">
+                    <button class="btn btn-primary full-width" onclick="app.openRequestModal()">
+                        <i class="fa-solid fa-plane"></i> إجازة
+                    </button>
+                    <button class="btn btn-secondary full-width" onclick="app.openPermissionModal()" style="border-color: var(--primary-color);">
+                        <i class="fa-solid fa-clock"></i> إذن
+                    </button>
+                </div>
+
+                <div class="history-section" style="margin-top: 1rem;">
+                    <h3>طلبات للنيابة (قائم بالعمل)</h3>
+                    <div class="list-container" id="employee-substitute-list">
+                        <!-- Substitute requests will be injected here -->
+                    </div>
+                </div>
+
+                <div class="history-section" style="margin-top: 1rem;">
+                    <h3>سجل الإجازات</h3>
+                    <div class="list-container" id="employee-leave-list">
+                        <!-- Leaves will be injected here -->
+                    </div>
+                </div>
+            </main>
+        </section>
+
+        <!-- Admin View -->
+        <section id="admin-view" class="view hidden">
+            <header class="app-header">
+                <div class="user-info">
+                    <div class="avatar admin-avatar"><i class="fa-solid fa-user-shield"></i></div>
+                    <div>
+                        <h2 id="admin-name-display">مدير الموارد</h2>
+                        <span id="admin-role-display">مسؤول الإجازات</span>
+                    </div>
+                </div>
+                <button class="btn-icon" onclick="app.logout()"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </header>
+
+            <main class="content">
+                <div class="stats-cards" style="margin-bottom: 1rem;">
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon pending"><i class="fa-solid fa-clock"></i></div>
+                        <div class="stat-details">
+                            <span class="stat-title">طلبات معلقة</span>
+                            <h3 id="admin-pending-count">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions-section">
+                    <button class="btn btn-secondary full-width" onclick="app.openEmployeeModal()">
+                        <i class="fa-solid fa-users-gear"></i> إدارة الموظفين والأرصدة
+                    </button>
+                </div>
+
+                <div class="history-section" style="margin-top: 1rem;">
+                    <h3>كل الطلبات</h3>
+                    <div class="list-container" id="admin-pending-list">
+                        <!-- All leaves will be injected here -->
+                    </div>
+                </div>
+            </main>
+        </section>
+
+        <!-- Request Modal -->
+        <div id="request-modal" class="modal hidden">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h3>طلب إجازة</h3>
+                    <button class="btn-icon close-btn" onclick="app.closeRequestModal()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="leave-request-form" onsubmit="app.submitLeaveRequest(event)">
+                    <div class="form-group row">
+                        <div class="col">
+                            <label>نوع الإجازة</label>
+                            <select id="leave-type" required>
+                                <option value="regular">اعتيادي</option>
+                                <option value="casual">عارضة</option>
+                                <option value="sick">مرضي</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <label>القائم بالعمل</label>
+                            <select id="leave-substitute">
+                                <option value="">بدون</option>
+                                <!-- Will be populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col">
+                            <label>من تاريخ</label>
+                            <input type="date" id="leave-start" required>
+                        </div>
+                        <div class="col">
+                            <label>إلى تاريخ</label>
+                            <input type="date" id="leave-end" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>السبب</label>
+                        <textarea id="leave-reason" rows="3" required placeholder="أدخل سبب الإجازة..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary full-width">تقديم الطلب</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Employee Management Modal -->
+        <div id="employee-modal" class="modal hidden">
+            <div class="modal-content glass-card" style="max-height: 90vh; overflow-y: auto;">
+                <div class="modal-header">
+                    <h3>إدارة الموظفين</h3>
+                    <button class="btn-icon close-btn" onclick="app.closeEmployeeModal()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                
+                <div style="margin-bottom: 1rem;">
+                    <button class="btn btn-primary full-width" onclick="app.showAddUserForm()">
+                        <i class="fa-solid fa-user-plus"></i> إضافة موظف جديد
+                    </button>
+                </div>
+
+                <!-- Form to Add/Edit User -->
+                <form id="user-form" class="hidden" onsubmit="app.saveUser(event)" style="background: var(--background); padding: 1rem; border-radius: 12px; margin-bottom: 1rem;">
+                    <h4 id="user-form-title" style="margin-bottom: 1rem;">موظف جديد</h4>
+                    <input type="hidden" id="user-id">
+                    <div class="form-group">
+                        <label>الاسم الكامل</label>
+                        <input type="text" id="user-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>اسم المستخدم (للدخول)</label>
+                        <input type="text" id="user-username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور</label>
+                        <input type="text" id="user-password" required>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col">
+                            <label>اعتيادي</label>
+                            <input type="number" id="user-bal-regular" value="21" required>
+                        </div>
+                        <div class="col">
+                            <label>عارضة</label>
+                            <input type="number" id="user-bal-casual" value="7" required>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <button type="submit" class="btn btn-secondary col">حفظ</button>
+                        <button type="button" class="btn btn-secondary col" style="background: transparent;" onclick="app.hideUserForm()">إلغاء</button>
+                    </div>
+                </form>
+
+                <div class="list-container" id="admin-employee-list">
+                    <!-- Employees will be injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Permission Request Modal -->
+        <div id="permission-modal" class="modal hidden">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h3>طلب إذن (ساعتين)</h3>
+                    <button class="btn-icon close-btn" onclick="app.closePermissionModal()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="permission-request-form" onsubmit="app.submitPermissionRequest(event)">
+                    <div class="form-group row">
+                        <div class="col">
+                            <label>نوع الإذن</label>
+                            <select id="perm-type" required>
+                                <option value="perm_exit">إذن خروج</option>
+                                <option value="perm_late">إذن تأخير</option>
+                                <option value="perm_leave">إذن انصراف</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <label>التاريخ</label>
+                            <input type="date" id="perm-date" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>السبب</label>
+                        <textarea id="perm-reason" rows="3" required placeholder="أدخل سبب الإذن..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary full-width">تقديم الطلب</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Custom JS -->
+    <script src="app.js?v=13"></script>
+</body>
+</html>
